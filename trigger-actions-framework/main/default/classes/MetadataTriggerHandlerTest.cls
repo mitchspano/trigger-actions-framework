@@ -23,27 +23,31 @@ private class MetadataTriggerHandlerTest {
 	private static final String ACTION_SHOULD_EXECUTE = 'We expect the action to be executed';
 	private static final String ACTION_SHOULD_NOT_EXECUTE = 'We expect the action to not be executed';
 	private static final String BAR = 'bar';
-	private static final String BAR_FINALIZER = 'MetadataTriggerHandlerTest.BarFinalizer';
 	private static final String BOGUS_CLASS_NAME = 'Bogus';
 	private static final String BYPASS_PERMISSION = 'Bogus_Bypass_Permission';
 	private static final String BYPASSES_SHOULD_BE_CONFIGURED_PROPERLY = 'All bypasses should be configured correctly';
 	private static final String EXCEPTION_SHOULD_BE_THROWN = 'An exception should be thrown';
 	private static final String EXCEPTION_SHOULD_HAVE_CORRECT_MESSAGE = 'The exception should have the correct message';
 	private static final String EXCEPTION_SHOULD_NOT_BE_THROWN = 'An exception should not be thrown';
-	private static final String FINALIZER_WITH_DML = 'MetadataTriggerHandlerTest.FinalizerWithDml';
 	private static final String FOO = 'foo';
-	private static final String FOO_FINALIZER = 'MetadataTriggerHandlerTest.FooFinalizer';
 	private static final String METADATA_SHOULD_BE_POPULATED_PROPERLY = 'The metadata should be populated properly';
 	private static final String MY_ACCOUNT = 'My Account';
 	private static final String REQUIRED_PERMISSION = 'Bogus_Required_Permission';
 	private static final String SAMPLE_FLOW_NAME = 'TriggerActionFlowTest';
-	private static final String TEST_AFTER_DELETE = 'MetadataTriggerHandlerTest.TestAfterDelete';
-	private static final String TEST_AFTER_INSERT = 'MetadataTriggerHandlerTest.TestAfterInsert';
-	private static final String TEST_AFTER_UNDELETE = 'MetadataTriggerHandlerTest.TestAfterUndelete';
-	private static final String TEST_AFTER_UPDATE = 'MetadataTriggerHandlerTest.TestAfterUpdate';
-	private static final String TEST_BEFORE_DELETE = 'MetadataTriggerHandlerTest.TestBeforeDelete';
-	private static final String TEST_BEFORE_INSERT = 'MetadataTriggerHandlerTest.TestBeforeInsert';
-	private static final String TEST_BEFORE_UPDATE = 'MetadataTriggerHandlerTest.TestBeforeUpdate';
+	private static final String TEST_AFTER_DELETE = TestAfterDelete.class
+		.getName();
+	private static final String TEST_AFTER_INSERT = TestAfterInsert.class
+		.getName();
+	private static final String TEST_AFTER_UNDELETE = TestAfterUndelete.class
+		.getName();
+	private static final String TEST_AFTER_UPDATE = TestAfterUpdate.class
+		.getName();
+	private static final String TEST_BEFORE_DELETE = TestBeforeDelete.class
+		.getName();
+	private static final String TEST_BEFORE_INSERT = TestBeforeInsert.class
+		.getName();
+	private static final String TEST_BEFORE_UPDATE = TestBeforeUpdate.class
+		.getName();
 
 	private static Account myAccount = new Account(
 		Name = MY_ACCOUNT,
@@ -637,9 +641,7 @@ private class MetadataTriggerHandlerTest {
 		MetadataTriggerHandler.bypass(TestBeforeInsert.class);
 
 		System.Assert.isTrue(
-			MetadataTriggerHandler.bypassedActions.contains(
-				TestBeforeInsert.class.getName()
-			),
+			MetadataTriggerHandler.bypassedActions.contains(TEST_BEFORE_INSERT),
 			BYPASSES_SHOULD_BE_CONFIGURED_PROPERLY
 		);
 	}
@@ -650,9 +652,7 @@ private class MetadataTriggerHandlerTest {
 		MetadataTriggerHandler.clearBypass(TestBeforeInsert.class);
 
 		System.Assert.isFalse(
-			MetadataTriggerHandler.bypassedActions.contains(
-				TestBeforeInsert.class.getName()
-			),
+			MetadataTriggerHandler.bypassedActions.contains(TEST_BEFORE_INSERT),
 			BYPASSES_SHOULD_BE_CONFIGURED_PROPERLY
 		);
 	}
