@@ -146,7 +146,7 @@ private with sharing class FinalizerHandlerTest {
 			)
 		};
 
-		FinalizerHandler.permissionMap.put(BYPASS_PERMISSION, true);
+		TriggerActionPermission.userHasPermission.put(BYPASS_PERMISSION, true);
 		handler.handleDynamicFinalizers();
 
 		System.Assert.isTrue(
@@ -165,7 +165,7 @@ private with sharing class FinalizerHandlerTest {
 			)
 		};
 
-		FinalizerHandler.permissionMap.put(REQUIRED_PERMISSION, false);
+		TriggerActionPermission.userHasPermission.put(REQUIRED_PERMISSION, false);
 		handler.handleDynamicFinalizers();
 
 		System.Assert.isTrue(
