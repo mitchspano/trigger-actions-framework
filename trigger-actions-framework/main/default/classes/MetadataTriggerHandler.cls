@@ -116,8 +116,6 @@ public inherited sharing class MetadataTriggerHandler extends TriggerBase implem
 	private static Set<String> bypassedActions = new Set<String>();
 	@TestVisible
 	private static Selector selector = new Selector();
-	@TestVisible
-	private static Map<String, Boolean> permissionMap = new Map<String, Boolean>();
 	private static Map<String, Map<String, List<Trigger_Action__mdt>>> sObjectToContextToActions = new Map<String, Map<String, List<Trigger_Action__mdt>>>();
 	@TestVisible
 	private static FinalizerHandler finalizerHandler = new FinalizerHandler();
@@ -263,20 +261,6 @@ public inherited sharing class MetadataTriggerHandler extends TriggerBase implem
 	}
 
 	/**
-	 * @description Populate the permission map.
-	 *
-	 * @param permissionName The name of the permission to check.
-	 */
-	private void populatePermissionMap(String permissionName) {
-		if (permissionName != null && !permissionMap.containsKey(permissionName)) {
-			permissionMap.put(
-				permissionName,
-				FeatureManagement.checkPermission(permissionName)
-			);
-		}
-	}
-
-	/**
 	 * @description Get the Trigger Action metadata.
 	 *
 	 * @param relationshipName The name of the relationship to get the metadata for.
@@ -374,45 +358,17 @@ public inherited sharing class MetadataTriggerHandler extends TriggerBase implem
 		Trigger_Action__mdt actionMetadata,
 		String relationshipName
 	) {
-		String sObjectBypassPermissionName = (String) ((sObject_Trigger_Setting__mdt) actionMetadata.getSobject(
-				relationshipName + RELATIONSHIP_SUFFIX
-			))
-			.get(sObject_Trigger_Setting__mdt.Bypass_Permission__c);
-		String sObjectRequiredPermissionName = (String) ((sObject_Trigger_Setting__mdt) actionMetadata.getSobject(
-				relationshipName + RELATIONSHIP_SUFFIX
-			))
-			.get(sObject_Trigger_Setting__mdt.Required_Permission__c);
-		for (
-			String permissionName : new List<String>{
-				actionMetadata.Bypass_Permission__c,
-				actionMetadata.Required_Permission__c,
-				sObjectBypassPermissionName,
-				sObjectRequiredPermissionName
-			}
-		) {
-			populatePermissionMap(permissionName);
-		}
-
-		return !isBypassed(
+		sObject_Trigger_Setting__mdt setting = (sObject_Trigger_Setting__mdt) actionMetadata.getSobject(
+			relationshipName + RELATIONSHIP_SUFFIX
+		);
+		return !TriggerActionPermission.isBypassed(
 				actionMetadata.Bypass_Permission__c,
 				actionMetadata.Required_Permission__c
 			) &&
-			!isBypassed(sObjectBypassPermissionName, sObjectRequiredPermissionName);
-	}
-
-	/**
-	 * @description Check if the Trigger Action or SObject is bypassed.
-	 *
-	 * @param bypassPermission The bypass permission for the Trigger Action.
-	 * @param requiredPermission The required permission for the Trigger Action.
-	 * @return True if bypassed, false otherwise.
-	 */
-	private static Boolean isBypassed(
-		String bypassPermission,
-		String requiredPermission
-	) {
-		return (bypassPermission != null && permissionMap.get(bypassPermission)) ||
-			(requiredPermission != null && !permissionMap.get(requiredPermission));
+			!TriggerActionPermission.isBypassed(
+				setting.Bypass_Permission__c,
+				setting.Required_Permission__c
+			);
 	}
 
 	/**

@@ -58,9 +58,6 @@ public with sharing virtual class FinalizerHandler {
 	@TestVisible
 	private static Set<String> bypassedFinalizers = new Set<String>();
 
-	@TestVisible
-	private static Map<String, Boolean> permissionMap = new Map<String, Boolean>();
-
 	/**
 	 * @description Bypass the execution of a specific finalizer.
 	 * @param finalizer The name of the finalizer to bypass.
@@ -103,10 +100,8 @@ public with sharing virtual class FinalizerHandler {
 			if (finalizerMetadata.Bypass_Execution__c) {
 				continue;
 			}
-			populatePermissionMap(finalizerMetadata.Bypass_Permission__c);
-			populatePermissionMap(finalizerMetadata.Required_Permission__c);
 			if (
-				!isBypassed(
+				!TriggerActionPermission.isBypassed(
 					finalizerMetadata.Bypass_Permission__c,
 					finalizerMetadata.Required_Permission__c
 				)
@@ -150,34 +145,6 @@ public with sharing virtual class FinalizerHandler {
 		throw new FinalizerException(
 			String.format(errorFormat, new List<String>{ className })
 		);
-	}
-
-	/**
-	 * @description Check if the finalizer is bypassed.
-	 *
-	 * @param bypassPermission The bypass permission for the finalizer.
-	 * @param requiredPermission The required permission for the finalizer.
-	 * @return True if bypassed, false otherwise.
-	 */
-	private Boolean isBypassed(
-		String bypassPermission,
-		String requiredPermission
-	) {
-		return (bypassPermission != null && permissionMap.get(bypassPermission)) ||
-			(requiredPermission != null && !permissionMap.get(requiredPermission));
-	}
-
-	/**
-	 * @description Populate the permission map.
-	 * @param permissionName The permission name.
-	 */
-	private void populatePermissionMap(String permissionName) {
-		if (permissionName != null && !permissionMap.containsKey(permissionName)) {
-			permissionMap.put(
-				permissionName,
-				FeatureManagement.checkPermission(permissionName)
-			);
-		}
 	}
 
 	@TestVisible
