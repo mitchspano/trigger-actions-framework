@@ -7,44 +7,95 @@ on:
   workflow_dispatch:
 
 jobs:
-  build:
+  scan:
     runs-on: ubuntu-latest
 
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: ${{ github.ref }}
           fetch-depth: 0
 
       - uses: actions/setup-node@v6
         with:
           check-latest: true
 
-      - name: Install Salesforce CLI + Scanner
+      # Code Analyzer's ESLint engine loads eslint.config.mjs, which imports devDependencies.
+      # package-lock.json is gitignored, so npm ci can't be used.
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Install Salesforce CLI + Code Analyzer
         run: |
           npm install @salesforce/cli -g
-          sf --version
-          sf plugins --core
-          sf plugins install @salesforce/sfdx-scanner
+          sf plugins install code-analyzer
 
-      - name: Run SFDX Scanner - Report findings as comments
-        uses: mitchspano/sfdx-scan-pull-request@v0.1.16
+      - name: Run Code Analyzer
+        uses: mitchspano/sfdx-scan-pull-request@v0.3.1
         with:
           severity-threshold: 4
+          # Fork PRs get a read-only token, which can't post review comments
           report-mode: ${{ github.event.pull_request.head.repo.fork && 'check-runs' || 'comments' }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Authenticate into DevHub
-        run: |
-          echo "${SALESFORCE_JWT_SECRET_KEY}" > server.key
-          sf org login jwt --client-id ${{ secrets.SALESFORCE_CONSUMER_KEY }} --jwt-key-file server.key --username ${{ secrets.SALESFORCE_DEVHUB_USERNAME}} --set-default-dev-hub --alias devhub
-        env:
-          SALESFORCE_JWT_SECRET_KEY: ${{ secrets.SALESFORCE_JWT_SECRET_KEY }}
+  # Deploys to a scratch org and runs the Apex tests. Fork PRs don't get the
+  # DevHub secrets, so they're skipped here and handled by validate-fork.
+  validate:
+    needs: scan
+    if: ${{ !github.event.pull_request.head.repo.fork }}
+    uses: ./.github/workflows/scratch-org-validation.yml
+    secrets:
+      SALESFORCE_CONSUMER_KEY: ${{ secrets.SALESFORCE_CONSUMER_KEY }}
+      SALESFORCE_DEVHUB_USERNAME: ${{ secrets.SALESFORCE_DEVHUB_USERNAME }}
+      SALESFORCE_JWT_SECRET_KEY: ${{ secrets.SALESFORCE_JWT_SECRET_KEY }}
 
-      - name: Validate Contents in a Scratch Org
+  # Fails until a maintainer reviews the fork PR and runs Validate PR for its
+  # head commit. When that passes, Validate PR re-runs this job and it turns green.
+  validate-fork:
+    if: ${{ github.event.pull_request.head.repo.fork }}
+    runs-on: ubuntu-latest
+    permissions:
+      statuses: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      PR: ${{ github.event.pull_request.number }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+
+    steps:
+      - name: Check whether a maintainer validated this commit
+        id: check
         run: |
-          sf org create scratch --target-dev-hub devhub --set-default --definition-file config/project-scratch-def.json --alias scratchOrg --duration-days 1
-          sf project deploy start --target-org scratchOrg
-          sf apex run test --code-coverage --result-format human --synchronous
-          sf org delete scratch --no-prompt --target-org scratchOrg
+          state=$(gh api "repos/$GH_REPO/commits/$HEAD_SHA/status" \
+            --jq '.statuses[] | select(.context == "Validate PR / scratch org") | .state')
+
+          echo "Validate PR status: ${state:-none}"
+
+          if [ "$state" = success ]; then
+            echo "validated=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Ask a maintainer to validate this commit
+        if: steps.check.outputs.validated != 'true'
+        run: |
+          command="gh workflow run \"Validate PR\" -f pr=$PR -f sha=$HEAD_SHA"
+
+          echo "::error title=Scratch org validation needed::After reviewing this fork PR, a maintainer runs: $command"
+
+          cat >> "$GITHUB_STEP_SUMMARY" <<EOF
+          ### Scratch org validation needed
+
+          This PR comes from a fork, so CI can't use the DevHub secrets to validate it.
+          After reviewing the changes, a maintainer runs:
+
+          ~~~sh
+          $command
+          ~~~
+
+          Or use **Run workflow** on the [Validate PR]($WORKFLOW_URL) page with the same values.
+          When it passes, this job re-runs and turns green.
+          EOF
+
+          exit 1
+        env:
+          WORKFLOW_URL: ${{ github.server_url }}/${{ github.repository }}/actions/workflows/validate-pr.yml

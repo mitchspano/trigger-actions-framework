@@ -673,7 +673,7 @@ private class MetadataTriggerHandlerTest {
 			new List<SObject>{ action }
 		);
 
-		MetadataTriggerHandler.permissionMap.clear();
+		TriggerActionPermission.userHasPermission.clear();
 
 		handler.beforeInsert(handler.triggerNew);
 
@@ -688,7 +688,7 @@ private class MetadataTriggerHandlerTest {
 			new List<SObject>{ action }
 		);
 
-		MetadataTriggerHandler.permissionMap.clear();
+		TriggerActionPermission.userHasPermission.clear();
 
 		handler.beforeInsert(handler.triggerNew);
 
@@ -701,7 +701,7 @@ private class MetadataTriggerHandlerTest {
 		MetadataTriggerHandler.selector = new FakeSelector(
 			new List<SObject>{ action }
 		);
-		MetadataTriggerHandler.permissionMap = new Map<String, Boolean>{
+		TriggerActionPermission.userHasPermission = new Map<String, Boolean>{
 			REQUIRED_PERMISSION => false
 		};
 
@@ -716,7 +716,7 @@ private class MetadataTriggerHandlerTest {
 		MetadataTriggerHandler.selector = new FakeSelector(
 			new List<SObject>{ action }
 		);
-		MetadataTriggerHandler.permissionMap = new Map<String, Boolean>{
+		TriggerActionPermission.userHasPermission = new Map<String, Boolean>{
 			REQUIRED_PERMISSION => false
 		};
 
@@ -731,7 +731,7 @@ private class MetadataTriggerHandlerTest {
 		MetadataTriggerHandler.selector = new FakeSelector(
 			new List<SObject>{ action }
 		);
-		MetadataTriggerHandler.permissionMap = new Map<String, Boolean>{
+		TriggerActionPermission.userHasPermission = new Map<String, Boolean>{
 			BYPASS_PERMISSION => true
 		};
 
@@ -746,7 +746,7 @@ private class MetadataTriggerHandlerTest {
 		MetadataTriggerHandler.selector = new FakeSelector(
 			new List<SObject>{ action }
 		);
-		MetadataTriggerHandler.permissionMap = new Map<String, Boolean>{
+		TriggerActionPermission.userHasPermission = new Map<String, Boolean>{
 			BYPASS_PERMISSION => true
 		};
 

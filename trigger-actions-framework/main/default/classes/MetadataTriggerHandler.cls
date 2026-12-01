@@ -117,8 +117,6 @@ public inherited sharing class MetadataTriggerHandler extends TriggerBase implem
 	private static Set<String> bypassedActions = new Set<String>();
 	@TestVisible
 	private static Selector selector = new Selector();
-	@TestVisible
-	private static Map<String, Boolean> permissionMap = new Map<String, Boolean>();
 	private static Map<String, Map<String, List<Trigger_Action__mdt>>> sObjectToContextToActions = new Map<String, Map<String, List<Trigger_Action__mdt>>>();
 	@TestVisible
 	private static FinalizerHandler finalizerHandler = new FinalizerHandler();
@@ -413,26 +411,10 @@ public inherited sharing class MetadataTriggerHandler extends TriggerBase implem
 		Trigger_Action__mdt actionMetadata,
 		String relationshipName
 	) {
-		String sObjectBypassPermissionName = (String) ((sObject_Trigger_Setting__mdt) actionMetadata.getSobject(
-				relationshipName + RELATIONSHIP_SUFFIX
-			))
-			.get(sObject_Trigger_Setting__mdt.Bypass_Permission__c);
-		String sObjectRequiredPermissionName = (String) ((sObject_Trigger_Setting__mdt) actionMetadata.getSobject(
-				relationshipName + RELATIONSHIP_SUFFIX
-			))
-			.get(sObject_Trigger_Setting__mdt.Required_Permission__c);
-		for (
-			String permissionName : new List<String>{
-				actionMetadata.Bypass_Permission__c,
-				actionMetadata.Required_Permission__c,
-				sObjectBypassPermissionName,
-				sObjectRequiredPermissionName
-			}
-		) {
-			populatePermissionMap(permissionName);
-		}
-
-		return !isBypassed(
+		sObject_Trigger_Setting__mdt setting = (sObject_Trigger_Setting__mdt) actionMetadata.getSobject(
+			relationshipName + RELATIONSHIP_SUFFIX
+		);
+		return !TriggerActionPermission.isBypassed(
 				actionMetadata.Bypass_Permission__c,
 				actionMetadata.Required_Permission__c
 			) &&
@@ -806,13 +788,14 @@ public inherited sharing class MetadataTriggerHandler extends TriggerBase implem
 	@TestVisible
 	private virtual inherited sharing class Selector {
 		/**
-		 * @description Query the database.
+		 * @description Query the database in system mode, so that users without access to
+		 * the Trigger Action custom metadata types can still run triggers.
 		 *
 		 * @param queryString The query string.
 		 * @return The list of SObjects returned by the query.
 		 */
 		public virtual List<SObject> query(String queryString) {
-			return Database.query(queryString);
+			return Database.query(queryString, AccessLevel.SYSTEM_MODE);
 		}
 
 		/**

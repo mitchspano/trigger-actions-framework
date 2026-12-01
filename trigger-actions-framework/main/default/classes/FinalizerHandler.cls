@@ -59,9 +59,6 @@ public with sharing virtual class FinalizerHandler {
 	@TestVisible
 	private static Set<String> bypassedFinalizers = new Set<String>();
 
-	@TestVisible
-	private static Map<String, Boolean> permissionMap = new Map<String, Boolean>();
-
 	/**
 	 * @description Bypass the execution of a specific finalizer.
 	 * @param finalizer The name of the finalizer to bypass.
@@ -102,12 +99,10 @@ public with sharing virtual class FinalizerHandler {
 		this.allFinalizers.sort(new FinalizerSorter());
 		for (DML_Finalizer__mdt finalizerMetadata : this.allFinalizers) {
 			if (finalizerMetadata.Bypass_Execution__c) {
-				return;
+				continue;
 			}
-			populatePermissionMap(finalizerMetadata.Bypass_Permission__c);
-			populatePermissionMap(finalizerMetadata.Required_Permission__c);
 			if (
-				!isBypassed(
+				!TriggerActionPermission.isBypassed(
 					finalizerMetadata.Bypass_Permission__c,
 					finalizerMetadata.Required_Permission__c
 				)
