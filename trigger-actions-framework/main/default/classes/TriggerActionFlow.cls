@@ -76,8 +76,7 @@ public virtual inherited sharing class TriggerActionFlow implements TriggerActio
 	 * @throws IllegalArgumentException if the type does not represent a Flow.
 	 */
 	public static void bypass(System.Type flowType) {
-		String flowName = getFlowNameFromType(flowType);
-		TriggerActionFlow.bypassedFlows.add(flowName);
+		bypass(getFlowNameFromType(flowType));
 	}
 
 	/**
@@ -87,8 +86,7 @@ public virtual inherited sharing class TriggerActionFlow implements TriggerActio
 	 * @throws IllegalArgumentException if the type does not represent a Flow.
 	 */
 	public static void clearBypass(System.Type flowType) {
-		String flowName = getFlowNameFromType(flowType);
-		TriggerActionFlow.bypassedFlows.remove(flowName);
+		clearBypass(getFlowNameFromType(flowType));
 	}
 
 	/**
@@ -99,8 +97,7 @@ public virtual inherited sharing class TriggerActionFlow implements TriggerActio
 	 * @throws IllegalArgumentException if the type does not represent a Flow.
 	 */
 	public static Boolean isBypassed(System.Type flowType) {
-		String flowName = getFlowNameFromType(flowType);
-		return TriggerActionFlow.bypassedFlows.contains(flowName);
+		return isBypassed(getFlowNameFromType(flowType));
 	}
 
 	/**
@@ -135,31 +132,15 @@ public virtual inherited sharing class TriggerActionFlow implements TriggerActio
 	}
 
 	/**
-	 * @description This method validates the specified bypass type.
-	 *
-	 * @param bypassType The bypass type to validate.
-	 * @throws IllegalArgumentException if the bypass type is not valid.
-	 */
-	public static void validateType(String bypassType) {
-		if (!TriggerActionConstants.REQUEST_TYPES.contains(bypassType)) {
-			throw new IllegalArgumentException(TriggerActionConstants.INVALID_TYPE);
-		}
-	}
-
-	/**
 	 * @description This method executes the Flow for the specified list of records before the insert of the records.
 	 *
 	 * @param triggerNew The list of records to execute the Flow for.
 	 */
 	public void beforeInsert(List<SObject> triggerNew) {
-		if (flowIsBypassed()) {
-			return;
-		}
-		List<Invocable.Action.Result> results = invokeAction(
-			getInterviewInputs(triggerNew, TriggerActionConstants.RECORD_VARIABLE)
+		applyFieldValuesDuringBefore(
+			process(triggerNew, TriggerActionConstants.RECORD_VARIABLE),
+			triggerNew
 		);
-		handleInvocableResults(results, triggerNew);
-		applyFieldValuesDuringBefore(results, triggerNew);
 	}
 
 	/**
@@ -168,15 +149,7 @@ public virtual inherited sharing class TriggerActionFlow implements TriggerActio
 	 * @param triggerNew The list of records to execute the Flow for.
 	 */
 	public void afterInsert(List<SObject> triggerNew) {
-		if (flowIsBypassed()) {
-			return;
-		}
-		handleInvocableResults(
-			invokeAction(
-				getInterviewInputs(triggerNew, TriggerActionConstants.RECORD_VARIABLE)
-			),
-			triggerNew
-		);
+		process(triggerNew, TriggerActionConstants.RECORD_VARIABLE);
 	}
 
 	/**
@@ -186,16 +159,77 @@ public virtual inherited sharing class TriggerActionFlow implements TriggerActio
 	 * @param triggerOld The list of old records that are being updated.
 	 */
 	public void beforeUpdate(List<SObject> triggerNew, List<SObject> triggerOld) {
+		processUpdate(triggerNew, triggerOld, true);
+	}
+
+	/**
+	 * @description This method executes the Flow for the specified list of records after the update of the records.
+	 *
+	 * @param triggerNew The list of new records that are being updated.
+	 * @param triggerOld The list of old records that are being updated.
+	 */
+	public void afterUpdate(List<SObject> triggerNew, List<SObject> triggerOld) {
+		processUpdate(triggerNew, triggerOld, false);
+	}
+
+	/**
+	 * @description This method executes the Flow for the specified list of records before the delete of the records.
+	 *
+	 * @param triggerOld The list of old records that are being deleted.
+	 */
+	public void beforeDelete(List<SObject> triggerOld) {
+		process(triggerOld, TriggerActionConstants.RECORD_PRIOR_VARIABLE);
+	}
+
+	/**
+	 * @description This method executes the Flow for the specified list of records after the delete of the records.
+	 *
+	 * @param triggerOld The list of old records that are being deleted.
+	 */
+	public void afterDelete(List<SObject> triggerOld) {
+		process(triggerOld, TriggerActionConstants.RECORD_PRIOR_VARIABLE);
+	}
+
+	/**
+	 * @description This method executes the Flow for the specified list of records before the undelete of the records.
+	 *
+	 * @param triggerNew The list of records that are being restored.
+	 */
+	public void afterUndelete(List<SObject> triggerNew) {
+		process(triggerNew, TriggerActionConstants.RECORD_VARIABLE);
+	}
+
+	private List<Invocable.Action.Result> process(
+		List<SObject> records,
+		String variableName
+	) {
+		if (flowIsBypassed()) {
+			return new List<Invocable.Action.Result>();
+		}
+		List<Invocable.Action.Result> results = invokeAction(
+			getInterviewInputs(records, variableName)
+		);
+		handleInvocableResults(results, records);
+		return results;
+	}
+
+	private void processUpdate(
+		List<SObject> triggerNew,
+		List<SObject> triggerOld,
+		Boolean isBefore
+	) {
 		if (flowIsBypassed()) {
 			return;
 		}
-		List<sObject> recordsNotYetProcessed = new List<sObject>();
-		List<sObject> oldRecordsNotYetProcessed = new List<sObject>();
+		Map<Id, Integer> idToNumberOfTimesSeen = isBefore
+			? TriggerBase.idToNumberOfTimesSeenBeforeUpdate
+			: TriggerBase.idToNumberOfTimesSeenAfterUpdate;
+		List<SObject> recordsNotYetProcessed = new List<SObject>();
+		List<SObject> oldRecordsNotYetProcessed = new List<SObject>();
 		for (Integer i = 0; i < triggerNew.size(); i++) {
-			sObject record = triggerNew[i];
+			SObject record = triggerNew[i];
 			if (
-				TriggerBase.idToNumberOfTimesSeenBeforeUpdate.get(record.id) == 1 ||
-				(allowRecursion == true)
+				idToNumberOfTimesSeen.get(record.Id) == 1 || (allowRecursion == true)
 			) {
 				recordsNotYetProcessed.add(record);
 				oldRecordsNotYetProcessed.add(triggerOld[i]);
@@ -208,97 +242,9 @@ public virtual inherited sharing class TriggerActionFlow implements TriggerActio
 			getInterviewInputs(recordsNotYetProcessed, oldRecordsNotYetProcessed)
 		);
 		handleInvocableResults(results, recordsNotYetProcessed);
-		applyFieldValuesDuringBefore(results, recordsNotYetProcessed);
-	}
-
-	/**
-	 * @description This method executes the Flow for the specified list of records after the update of the records.
-	 *
-	 * @param triggerNew The list of new records that are being updated.
-	 * @param triggerOld The list of old records that are being updated.
-	 */
-	public void afterUpdate(List<SObject> triggerNew, List<SObject> triggerOld) {
-		if (flowIsBypassed()) {
-			return;
+		if (isBefore) {
+			applyFieldValuesDuringBefore(results, recordsNotYetProcessed);
 		}
-		List<sObject> recordsNotYetProcessed = new List<sObject>();
-		List<sObject> oldRecordsNotYetProcessed = new List<sObject>();
-		for (Integer i = 0; i < triggerNew.size(); i++) {
-			sObject record = triggerNew[i];
-			if (
-				TriggerBase.idToNumberOfTimesSeenAfterUpdate.get(record.id) == 1 ||
-				(allowRecursion == true)
-			) {
-				recordsNotYetProcessed.add(record);
-				oldRecordsNotYetProcessed.add(triggerOld[i]);
-			}
-		}
-		if (recordsNotYetProcessed.isEmpty()) {
-			return;
-		}
-		handleInvocableResults(
-			invokeAction(
-				getInterviewInputs(recordsNotYetProcessed, oldRecordsNotYetProcessed)
-			),
-			recordsNotYetProcessed
-		);
-	}
-
-	/**
-	 * @description This method executes the Flow for the specified list of records before the delete of the records.
-	 *
-	 * @param triggerOld The list of old records that are being deleted.
-	 */
-	public void beforeDelete(List<SObject> triggerOld) {
-		if (flowIsBypassed()) {
-			return;
-		}
-		handleInvocableResults(
-			invokeAction(
-				getInterviewInputs(
-					triggerOld,
-					TriggerActionConstants.RECORD_PRIOR_VARIABLE
-				)
-			),
-			triggerOld
-		);
-	}
-
-	/**
-	 * @description This method executes the Flow for the specified list of records after the delete of the records.
-	 *
-	 * @param triggerOld The list of old records that are being deleted.
-	 */
-	public void afterDelete(List<SObject> triggerOld) {
-		if (flowIsBypassed()) {
-			return;
-		}
-		handleInvocableResults(
-			invokeAction(
-				getInterviewInputs(
-					triggerOld,
-					TriggerActionConstants.RECORD_PRIOR_VARIABLE
-				)
-			),
-			triggerOld
-		);
-	}
-
-	/**
-	 * @description This method executes the Flow for the specified list of records before the undelete of the records.
-	 *
-	 * @param triggerNew The list of records that are being restored.
-	 */
-	public void afterUndelete(List<SObject> triggerNew) {
-		if (flowIsBypassed()) {
-			return;
-		}
-		handleInvocableResults(
-			invokeAction(
-				getInterviewInputs(triggerNew, TriggerActionConstants.RECORD_VARIABLE)
-			),
-			triggerNew
-		);
 	}
 
 	private Boolean flowIsBypassed() {
@@ -335,7 +281,7 @@ public virtual inherited sharing class TriggerActionFlow implements TriggerActio
 			}
 		}
 		/**
-		 * @description If the record is not mutated, then any errors will persist after the flow is complete,
+		 * If the record is not mutated, then any errors will persist after the flow is complete,
 		 * so there is no need to re-add them
 		 */
 		if (hasBeenMutated == false) {
@@ -343,7 +289,7 @@ public virtual inherited sharing class TriggerActionFlow implements TriggerActio
 		}
 		for (Database.Error err : stateAfterFlow.getErrors()) {
 			/**
-			 * @description Unfortunately, err.getFields() does not include the field api name after
+			 * Unfortunately, err.getFields() does not include the field api name after
 			 * calling .addError(String fieldApiName, String message) from within a flow,
 			 * so when the record is mutated before save,
 			 * the exact field location for the error cannot be applied.
