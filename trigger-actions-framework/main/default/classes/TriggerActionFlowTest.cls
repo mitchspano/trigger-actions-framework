@@ -98,23 +98,6 @@ private class TriggerActionFlowTest {
 	}
 
 	@IsTest
-	private static void validateTypeShouldThrowExceptionWithInvalidInput() {
-		try {
-			TriggerActionFlow.validateType(BOGUS);
-		} catch (Exception e) {
-			myException = e;
-		}
-
-		System.Assert.areNotEqual(null, myException, EXCEPTION_SHOULD_BE_THROWN);
-
-		System.Assert.areEqual(
-			TriggerActionConstants.INVALID_TYPE,
-			myException.getMessage(),
-			EXCEPTION_SHOULD_HAVE_THE_CORRECT_MESSAGE
-		);
-	}
-
-	@IsTest
 	private static void emptyFlowNameShouldThrowException() {
 		actionFlow.flowName = null;
 

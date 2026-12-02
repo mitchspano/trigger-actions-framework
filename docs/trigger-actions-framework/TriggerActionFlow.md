@@ -183,28 +183,6 @@ public static void clearAllBypasses()
 
 ---
 
-### `validateType(bypassType)`
-
-This method validates the specified bypass type.
-
-#### Signature
-```apex
-public static void validateType(String bypassType)
-```
-
-#### Parameters
-| Name | Type | Description |
-|------|------|-------------|
-| bypassType | String | The bypass type to validate. |
-
-#### Return Type
-**void**
-
-#### Throws
-IllegalArgumentException: if the bypass type is not valid.
-
----
-
 ### `beforeInsert(triggerNew)`
 
 This method executes the Flow for the specified list of records before the insert of the records.
