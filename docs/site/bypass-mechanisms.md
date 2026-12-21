@@ -68,6 +68,8 @@ Use the `TriggerActionFlowBypass.bypass` invocable method. Set the `Bypass Type`
 
 Apex and Flow bypasses stay active until the transaction ends or until explicitly cleared.
 
+> **Platform Event Triggers:** Apex and Flow bypasses are stored in static variables, so they only apply within the current transaction. Platform event triggers always run in a separate transaction from the one that publishes the event, so a bypass set before calling `EventBus.publish` will **not** apply to the platform event trigger. This is also true in Apex tests that use `Test.getEventBus().deliver()`. To skip a platform event trigger or action, use the [Bypass Execution](#bypass-globally-setup-menu) checkbox or a [Bypass Permission](#bypass-permission) assigned to the user the platform event trigger runs as.
+
 ### From Apex
 
 ```java
