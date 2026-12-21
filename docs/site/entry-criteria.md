@@ -53,6 +53,21 @@ The automation will only execute for records where the name used to be "Joe" and
 
 > **Field Traversal Limitations:** The `record` and `recordPrior` objects within the formula are limited to fields directly available on the record itself. Cross-object traversal such as `record.RecordType.DeveloperName` is **not supported**.
 
+> **Person Account Fields:** Due to a Salesforce platform limitation, `FormulaEval` cannot resolve Person Account fields on `Account`, such as `PersonOtherPhone` or custom fields ending in `__pc`. A formula like `NOT(ISBLANK(record.PersonOtherPhone))` fails with `Field PersonOtherPhone does not exist`. As a workaround, expose the field as a global property on your `TriggerRecord` class and reference that property in the formula instead:
+>
+> ```java
+> global class AccountTriggerRecord extends TriggerRecord {
+>   // record and recordPrior properties omitted for brevity
+>   global String personOtherPhone {
+>     get {
+>       return ((Account) this.newSObject).PersonOtherPhone;
+>     }
+>   }
+> }
+> ```
+>
+> The entry criteria can then be written as `NOT(ISBLANK(personOtherPhone))`.
+
 ---
 
 ## Benefits
