@@ -18,6 +18,16 @@
 private with sharing class TriggerActionPermissionTest {
 	private static final String BYPASS_PERMISSION = 'Bogus_Bypass_Permission';
 	private static final String REQUIRED_PERMISSION = 'Bogus_Required_Permission';
+	private static final String BYPASS_PERMISSION_2 = 'Bogus_Bypass_Permission_2';
+	private static final String REQUIRED_PERMISSION_2 = 'Bogus_Required_Permission_2';
+	private static final String BYPASS_PERMISSION_LIST =
+		BYPASS_PERMISSION +
+		', ' +
+		BYPASS_PERMISSION_2;
+	private static final String REQUIRED_PERMISSION_LIST =
+		REQUIRED_PERMISSION +
+		' , ' +
+		REQUIRED_PERMISSION_2;
 	private static final String SHOULD_BE_BYPASSED = 'Execution should be bypassed';
 	private static final String SHOULD_NOT_BE_BYPASSED = 'Execution should not be bypassed';
 
@@ -127,6 +137,99 @@ private with sharing class TriggerActionPermissionTest {
 				REQUIRED_PERMISSION
 			),
 			'The required permission should not be checked once the bypass permission applies'
+		);
+	}
+
+	@IsTest
+	private static void blankPermissionListsShouldNotBeBypassed() {
+		System.Assert.isFalse(
+			TriggerActionPermission.isBypassed('', ' '),
+			SHOULD_NOT_BE_BYPASSED
+		);
+		System.Assert.isFalse(
+			TriggerActionPermission.isBypassed(' , ,', ',,'),
+			'A list with no permission names should be treated as undefined'
+		);
+		System.Assert.isTrue(
+			TriggerActionPermission.userHasPermission.isEmpty(),
+			'No permissions should be checked when the lists hold no names'
+		);
+	}
+
+	@IsTest
+	private static void userWithAnyBypassPermissionInListShouldBeBypassed() {
+		TriggerActionPermission.userHasPermission.put(BYPASS_PERMISSION, false);
+		TriggerActionPermission.userHasPermission.put(BYPASS_PERMISSION_2, true);
+
+		System.Assert.isTrue(
+			TriggerActionPermission.isBypassed(BYPASS_PERMISSION_LIST, null),
+			SHOULD_BE_BYPASSED
+		);
+	}
+
+	@IsTest
+	private static void userWithNoBypassPermissionInListShouldNotBeBypassed() {
+		TriggerActionPermission.userHasPermission.put(BYPASS_PERMISSION, false);
+		TriggerActionPermission.userHasPermission.put(BYPASS_PERMISSION_2, false);
+
+		System.Assert.isFalse(
+			TriggerActionPermission.isBypassed(BYPASS_PERMISSION_LIST, null),
+			SHOULD_NOT_BE_BYPASSED
+		);
+	}
+
+	@IsTest
+	private static void userWithAnyRequiredPermissionInListShouldNotBeBypassed() {
+		TriggerActionPermission.userHasPermission.put(REQUIRED_PERMISSION, false);
+		TriggerActionPermission.userHasPermission.put(REQUIRED_PERMISSION_2, true);
+
+		System.Assert.isFalse(
+			TriggerActionPermission.isBypassed(null, REQUIRED_PERMISSION_LIST),
+			SHOULD_NOT_BE_BYPASSED
+		);
+	}
+
+	@IsTest
+	private static void userWithNoRequiredPermissionInListShouldBeBypassed() {
+		TriggerActionPermission.userHasPermission.put(REQUIRED_PERMISSION, false);
+		TriggerActionPermission.userHasPermission.put(REQUIRED_PERMISSION_2, false);
+
+		System.Assert.isTrue(
+			TriggerActionPermission.isBypassed(null, REQUIRED_PERMISSION_LIST),
+			SHOULD_BE_BYPASSED
+		);
+	}
+
+	@IsTest
+	private static void eachPermissionInListShouldBeCheckedOnceWithoutSurroundingSpaces() {
+		TriggerActionPermission.isBypassed(
+			BYPASS_PERMISSION_LIST,
+			REQUIRED_PERMISSION_LIST
+		);
+
+		System.Assert.areEqual(
+			new Set<String>{
+				BYPASS_PERMISSION,
+				BYPASS_PERMISSION_2,
+				REQUIRED_PERMISSION,
+				REQUIRED_PERMISSION_2
+			},
+			TriggerActionPermission.userHasPermission.keySet(),
+			'Each permission in the lists should be checked and cached, without surrounding spaces'
+		);
+	}
+
+	@IsTest
+	private static void permissionsAfterTheFirstMatchShouldNotBeChecked() {
+		TriggerActionPermission.userHasPermission.put(BYPASS_PERMISSION, true);
+
+		TriggerActionPermission.isBypassed(BYPASS_PERMISSION_LIST, null);
+
+		System.Assert.isFalse(
+			TriggerActionPermission.userHasPermission.containsKey(
+				BYPASS_PERMISSION_2
+			),
+			'The search should stop at the first permission the user has'
 		);
 	}
 }

@@ -37,8 +37,8 @@
  * - `Apex_Class_Name__c`: The name of the Apex class that implements the Trigger Action.
  * - `Order__c`: The order in which the Trigger Action should be executed.
  * - `Flow_Name__c`: The name of the Flow to execute (optional).
- * - `Bypass_Permission__c`: The permission required to bypass the Trigger Action (optional).
- * - `Required_Permission__c`: The permission required to execute the Trigger Action (optional).
+ * - `Bypass_Permission__c`: A comma-separated list of custom permissions. The Trigger Action is bypassed when the running user has any one of them (optional).
+ * - `Required_Permission__c`: A comma-separated list of custom permissions. The Trigger Action executes only when the running user has any one of them (optional).
  * - `Allow_Flow_Recursion__c`: Whether or not to allow the Flow to recurse (optional).
  * ---
  *
@@ -47,8 +47,8 @@
  *
  * Each sObject Trigger Setting must specify the following information:
  *
- * - `Bypass_Permission__c`: The permission required to bypass the Trigger Action for the specified sObject (optional).
- * - `Required_Permission__c`: The permission required to execute the Trigger Action for the specified sObject (optional).
+ * - `Bypass_Permission__c`: A comma-separated list of custom permissions. All Trigger Actions for the specified sObject are bypassed when the running user has any one of them (optional).
+ * - `Required_Permission__c`: A comma-separated list of custom permissions. Trigger Actions for the specified sObject execute only when the running user has any one of them (optional).
  * ---
  *
  * To use the `MetadataTriggerHandler` class, you must create a Trigger on the desired sObject and specify the

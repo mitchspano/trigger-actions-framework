@@ -34,8 +34,8 @@
  * - `Apex_Class_Name__c`: The name of the Apex class that implements the finalizer.
  * - `Order__c`: The order in which the finalizer should be executed.
  * - `Bypass_Execution__c`: A flag that indicates whether or not the finalizer should be bypassed.
- * - `Bypass_Permission__c`: The permission required to bypass the finalizer.
- * - `Required_Permission__c`: The permission required to execute the finalizer.
+ * - `Bypass_Permission__c`: A comma-separated list of custom permissions. The finalizer is bypassed when the running user has any one of them (optional).
+ * - `Required_Permission__c`: A comma-separated list of custom permissions. The finalizer executes only when the running user has any one of them (optional).
  * ---
  * Once you have created the `DML_Finalizer__mdt` Custom Metadata type, you can create finalizers by creating records
  * in the `DML_Finalizer__mdt` object.
