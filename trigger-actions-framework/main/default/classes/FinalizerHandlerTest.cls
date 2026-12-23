@@ -188,8 +188,8 @@ private with sharing class FinalizerHandlerTest {
 			)
 		};
 
-		FinalizerHandler.permissionMap.put(BYPASS_PERMISSION, false);
-		FinalizerHandler.permissionMap.put(BYPASS_PERMISSION_2, true);
+		TriggerActionPermission.userHasPermission.put(BYPASS_PERMISSION, false);
+		TriggerActionPermission.userHasPermission.put(BYPASS_PERMISSION_2, true);
 		handler.handleDynamicFinalizers();
 
 		System.Assert.isTrue(
@@ -208,8 +208,8 @@ private with sharing class FinalizerHandlerTest {
 			)
 		};
 
-		FinalizerHandler.permissionMap.put(BYPASS_PERMISSION, false);
-		FinalizerHandler.permissionMap.put(BYPASS_PERMISSION_2, false);
+		TriggerActionPermission.userHasPermission.put(BYPASS_PERMISSION, false);
+		TriggerActionPermission.userHasPermission.put(BYPASS_PERMISSION_2, false);
 		handler.handleDynamicFinalizers();
 
 		System.Assert.areEqual(
@@ -229,8 +229,8 @@ private with sharing class FinalizerHandlerTest {
 			)
 		};
 
-		FinalizerHandler.permissionMap.put(REQUIRED_PERMISSION, false);
-		FinalizerHandler.permissionMap.put(REQUIRED_PERMISSION_2, true);
+		TriggerActionPermission.userHasPermission.put(REQUIRED_PERMISSION, false);
+		TriggerActionPermission.userHasPermission.put(REQUIRED_PERMISSION_2, true);
 		handler.handleDynamicFinalizers();
 
 		System.Assert.areEqual(
@@ -250,43 +250,13 @@ private with sharing class FinalizerHandlerTest {
 			)
 		};
 
-		FinalizerHandler.permissionMap.put(REQUIRED_PERMISSION, false);
-		FinalizerHandler.permissionMap.put(REQUIRED_PERMISSION_2, false);
+		TriggerActionPermission.userHasPermission.put(REQUIRED_PERMISSION, false);
+		TriggerActionPermission.userHasPermission.put(REQUIRED_PERMISSION_2, false);
 		handler.handleDynamicFinalizers();
 
 		System.Assert.isTrue(
 			finalizerLedger.isEmpty(),
 			'The finalizer should not execute because the user has none of the required permissions in the list'
-		);
-	}
-
-	@IsTest
-	private static void permissionMapShouldContainEachTrimmedPermissionInList() {
-		handler.allFinalizers = new List<DML_Finalizer__mdt>{
-			new DML_Finalizer__mdt(
-				Apex_Class_Name__c = TEST_FOO_FINALIZER,
-				Bypass_Permission__c = BYPASS_PERMISSION_LIST,
-				Required_Permission__c = REQUIRED_PERMISSION_LIST,
-				Order__c = 1
-			)
-		};
-
-		FinalizerHandler.permissionMap.clear();
-		handler.handleDynamicFinalizers();
-
-		System.Assert.areEqual(
-			new Set<String>{
-				BYPASS_PERMISSION,
-				BYPASS_PERMISSION_2,
-				REQUIRED_PERMISSION,
-				REQUIRED_PERMISSION_2
-			},
-			FinalizerHandler.permissionMap.keySet(),
-			'Each permission in the list should be checked once, without surrounding spaces'
-		);
-		System.Assert.isTrue(
-			finalizerLedger.isEmpty(),
-			'Bogus required permissions should not be granted, so the finalizer should not execute'
 		);
 	}
 

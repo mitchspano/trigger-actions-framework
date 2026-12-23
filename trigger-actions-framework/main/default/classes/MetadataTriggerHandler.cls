@@ -79,7 +79,6 @@
 	'PMD.CognitiveComplexity,PMD.StdCyclomaticComplexity,PMD.CyclomaticComplexity'
 )
 public inherited sharing class MetadataTriggerHandler extends TriggerBase implements TriggerAction.BeforeInsert, TriggerAction.AfterInsert, TriggerAction.BeforeUpdate, TriggerAction.AfterUpdate, TriggerAction.BeforeDelete, TriggerAction.AfterDelete, TriggerAction.AfterUndelete {
-	private static final String COMMA = ',';
 	private static final String DOUBLE_UNDERSCORE = '__';
 	private static final String EMPTY_STRING = '';
 	@TestVisible
@@ -262,58 +261,6 @@ public inherited sharing class MetadataTriggerHandler extends TriggerBase implem
 	}
 
 	/**
-	 * @description Populate the permission map with each permission in a comma-separated list.
-	 *
-	 * @param permissionNames A comma-separated list of custom permission API names.
-	 */
-	private void populatePermissionMap(String permissionNames) {
-		for (String permissionName : splitPermissions(permissionNames)) {
-			if (!permissionMap.containsKey(permissionName)) {
-				permissionMap.put(
-					permissionName,
-					FeatureManagement.checkPermission(permissionName)
-				);
-			}
-		}
-	}
-
-	/**
-	 * @description Split a comma-separated list of permission names into non-blank names. All whitespace is removed first, so names may be separated by a comma or a comma and a space.
-	 *
-	 * @param permissionNames A comma-separated list of custom permission API names.
-	 * @return The list of individual permission names. Empty when the input is blank.
-	 */
-	private static List<String> splitPermissions(String permissionNames) {
-		List<String> result = new List<String>();
-		if (String.isBlank(permissionNames)) {
-			return result;
-		}
-		for (
-			String permissionName : permissionNames.deleteWhitespace().split(COMMA)
-		) {
-			if (String.isNotBlank(permissionName)) {
-				result.add(permissionName);
-			}
-		}
-		return result;
-	}
-
-	/**
-	 * @description Check if the running user has any one permission in a comma-separated list.
-	 *
-	 * @param permissionNames A comma-separated list of custom permission API names.
-	 * @return True if the user has at least one of the permissions, false otherwise.
-	 */
-	private static Boolean hasAnyPermission(String permissionNames) {
-		for (String permissionName : splitPermissions(permissionNames)) {
-			if (permissionMap.get(permissionName) == true) {
-				return true;
-			}
-		}
-		return false;
-	}
-
-	/**
 	 * @description Get the Trigger Action metadata.
 	 *
 	 * @param relationshipName The name of the relationship to get the metadata for.
@@ -418,26 +365,10 @@ public inherited sharing class MetadataTriggerHandler extends TriggerBase implem
 				actionMetadata.Bypass_Permission__c,
 				actionMetadata.Required_Permission__c
 			) &&
-			!isBypassed(sObjectBypassPermissionName, sObjectRequiredPermissionName);
-	}
-
-	/**
-	 * @description Check if the Trigger Action or SObject is bypassed.
-	 *
-	 * The Trigger Action is bypassed when the running user has any one of the bypass permissions,
-	 * or when required permissions are defined and the running user has none of them.
-	 *
-	 * @param bypassPermissions A comma-separated list of bypass permissions for the Trigger Action.
-	 * @param requiredPermissions A comma-separated list of required permissions for the Trigger Action.
-	 * @return True if bypassed, false otherwise.
-	 */
-	private static Boolean isBypassed(
-		String bypassPermissions,
-		String requiredPermissions
-	) {
-		return hasAnyPermission(bypassPermissions) ||
-			(String.isNotBlank(requiredPermissions) &&
-			!hasAnyPermission(requiredPermissions));
+			!TriggerActionPermission.isBypassed(
+				setting.Bypass_Permission__c,
+				setting.Required_Permission__c
+			);
 	}
 
 	/**
